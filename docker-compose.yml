@@ -1,0 +1,72 @@
+version: '3.8'
+
+services:
+  nginx:
+    image: nginx:alpine
+    ports:
+      - "80:80"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./frontend/dist:/usr/share/nginx/html:ro
+    depends_on:
+      - login
+      - habitaciones
+      - reservas
+    networks:
+      - hotel-network
+
+  login:
+    build: ./microservicio-login
+    container_name: hotel-login
+    ports:
+      - "3000:3000"
+    environment:
+      - DB_HOST=host.docker.internal
+      - DB_USER=root
+      - DB_PASSWORD=
+      - DB_NAME=hotel_db
+      - PORT=3000
+    networks:
+      - hotel-network
+
+  habitaciones:
+    build: ./microservicio-habitaciones
+    container_name: hotel-habitaciones
+    ports:
+      - "3001:3001"
+    environment:
+      - DB_HOST=host.docker.internal
+      - DB_USER=root
+      - DB_PASSWORD=
+      - DB_NAME=hotel_db
+      - PORT=3001
+    networks:
+      - hotel-network
+
+  reservas:
+    build: ./microservicio-reservas
+    container_name: hotel-reservas
+    ports:
+      - "3002:3002"
+    environment:
+      - MONGO_URI=mongodb://host.docker.internal:27017/hotel_reservas
+      - PORT=3002
+    networks:
+      - hotel-network
+
+  mongodb:
+    image: mongo:7
+    container_name: hotel-mongodb
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongodb_data:/data/db
+    networks:
+      - hotel-network
+
+networks:
+  hotel-network:
+    driver: bridge
+
+volumes:
+  mongodb_data:
